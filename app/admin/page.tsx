@@ -443,12 +443,14 @@ export default function AdminPage() {
           {/* Page Header */}
           <div className="mb-6 flex items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-black text-[#092c45]">
+              {/* <h1 className="text-2xl font-black text-[#092c45]">
                 Admin Dashboard
-              </h1>
+              </h1> */}
               {accessUser && (
                 <p className="mt-1 text-xs font-semibold text-slate-500">
-                  Signed in as {accessUser.name}
+                  <h1 className="text-2xl font-black text-[#092c45]">
+                    <i>Welcome Back, {accessUser.name} !</i>
+                  </h1>
                 </p>
               )}
             </div>

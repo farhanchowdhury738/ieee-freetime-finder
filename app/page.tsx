@@ -1,14 +1,8 @@
-
 "use client";
 
 import { useState } from "react";
 import Header from "@/components/Header";
-import {
-  DAYS,
-  type Day,
-  type MemberRole,
-  type CourseInput,
-} from "@/lib/types";
+import { DAYS, type Day, type MemberRole, type CourseInput } from "@/lib/types";
 import {
   Plus,
   Trash2,
@@ -101,9 +95,7 @@ export default function Home() {
   const [studentId, setStudentId] = useState("");
   const [role, setRole] = useState<MemberRole>("volunteer");
 
-  const [courses, setCourses] = useState<CourseInput[]>([
-    emptyCourse(),
-  ]);
+  const [courses, setCourses] = useState<CourseInput[]>([emptyCourse()]);
 
   const [searchId, setSearchId] = useState("");
   const [searchPin, setSearchPin] = useState(""); // PIN entered to verify an existing student
@@ -116,14 +108,9 @@ export default function Home() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const update = (
-    index: number,
-    patch: Partial<CourseInput>
-  ) => {
+  const update = (index: number, patch: Partial<CourseInput>) => {
     setCourses((old) =>
-      old.map((course, i) =>
-        i === index ? { ...course, ...patch } : course
-      )
+      old.map((course, i) => (i === index ? { ...course, ...patch } : course)),
     );
   };
 
@@ -175,9 +162,7 @@ export default function Home() {
   };
 
   const removeCourse = (index: number) => {
-    setCourses((old) =>
-      old.filter((_, i) => i !== index)
-    );
+    setCourses((old) => old.filter((_, i) => i !== index));
 
     setError("");
     setMessage("");
@@ -201,16 +186,14 @@ export default function Home() {
     try {
       const res = await fetch(
         `/api/schedules?studentId=${encodeURIComponent(
-          searchId.trim()
-        )}&pin=${encodeURIComponent(searchPin)}`
+          searchId.trim(),
+        )}&pin=${encodeURIComponent(searchPin)}`,
       );
 
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(
-          data.error || "Unable to find your schedule."
-        );
+        throw new Error(data.error || "Unable to find your schedule.");
       }
 
       if (!data.student || !Array.isArray(data.courses)) {
@@ -235,32 +218,23 @@ export default function Home() {
             end_time: string;
           }[];
         }) => {
-          const schedules =
-            course.course_schedules || course.schedules || [];
+          const schedules = course.course_schedules || course.schedules || [];
 
           return {
             courseName: course.courseName,
             days: schedules.map((schedule) => schedule.day),
-            startTime:
-              schedules[0]?.start_time?.slice(0, 5) || "08:00",
-            endTime:
-              schedules[0]?.end_time?.slice(0, 5) || "09:00",
+            startTime: schedules[0]?.start_time?.slice(0, 5) || "08:00",
+            endTime: schedules[0]?.end_time?.slice(0, 5) || "09:00",
           };
-        }
+        },
       );
 
-      setCourses(
-        savedCourses.length ? savedCourses : [emptyCourse()]
-      );
+      setCourses(savedCourses.length ? savedCourses : [emptyCourse()]);
 
       setLoadedStudent(true);
       setMessage("Schedule found! You can now update your information.");
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong."
-      );
+      setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setSearching(false);
     }
@@ -310,19 +284,19 @@ export default function Home() {
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(
-          data.error || "Could not save your schedule."
-        );
+        throw new Error(data.error || "Could not save your schedule.");
       }
 
       if (mode === "submit") {
         // API must return the newly generated PIN as data.pin. Show it once to the student.
         if (!/^\d{4}$/.test(String(data.pin || ""))) {
-          throw new Error("Schedule saved, but the API did not return a valid 4-digit PIN.");
+          throw new Error(
+            "Schedule saved, but the API did not return a valid 4-digit PIN.",
+          );
         }
         setGeneratedPin(String(data.pin));
         setMessage(
-          "Your schedule has been submitted successfully. Save your PIN for future updates."
+          "Your schedule has been submitted successfully. Save your PIN for future updates.",
         );
 
         setName("");
@@ -331,18 +305,12 @@ export default function Home() {
         setCourses([emptyCourse()]);
         // Keep generatedPin visible after resetting the form.
       } else {
-        setMessage(
-          "Your schedule has been updated successfully!"
-        );
+        setMessage("Your schedule has been updated successfully!");
 
         setLoadedStudent(true);
       }
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong."
-      );
+      setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setBusy(false);
     }
@@ -353,20 +321,13 @@ export default function Home() {
       <Header />
 
       <main className="container mx-auto max-w-7xl px-3 py-6 sm:px-5 sm:py-8">
-
         {/* Page Heading */}
         <div className="mb-6">
           <div className="eyebrow mb-2">
-            WEEKLY AVAILABILITY PORTAL
+            <h1 className="text-2xl font-black leading-tight text-[#092c45] sm:text-3xl">
+              Share your class schedule.
+            </h1>
           </div>
-
-          <h1 className="text-2xl font-black leading-tight text-[#092c45] sm:text-3xl">
-            Share your class schedule.
-          </h1>
-
-          <p className="mt-2 text-sm text-slate-500">
-            Submit your weekly class schedule or update your existing information.
-          </p>
         </div>
 
         {/* Mode Selection */}
@@ -408,10 +369,6 @@ export default function Home() {
                 <h2 className="text-lg font-extrabold text-[#092c45]">
                   Find Your Schedule
                 </h2>
-
-                <p className="text-xs text-slate-500">
-                  Enter your Student ID and 4-digit PIN to access your schedule.
-                </p>
               </div>
             </div>
 
@@ -433,7 +390,9 @@ export default function Home() {
                 inputMode="numeric"
                 maxLength={4}
                 value={searchPin}
-                onChange={(e) => setSearchPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                onChange={(e) =>
+                  setSearchPin(e.target.value.replace(/\D/g, "").slice(0, 4))
+                }
                 required
               />
 
@@ -458,10 +417,7 @@ export default function Home() {
 
             {loadedStudent && (
               <div className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
-                <CheckCircle2
-                  size={16}
-                  className="mr-2 inline"
-                />
+                <CheckCircle2 size={16} className="mr-2 inline" />
                 Schedule loaded. You can edit the information below.
               </div>
             )}
@@ -469,11 +425,7 @@ export default function Home() {
         )}
 
         {/* Main Form */}
-        <form
-          onSubmit={submit}
-          className="space-y-5"
-        >
-
+        <form onSubmit={submit} className="space-y-5">
           {/* Personal Information */}
           <section className="panel p-4 sm:p-5">
             <div className="mb-4 flex items-center gap-3">
@@ -485,19 +437,13 @@ export default function Home() {
                 <h2 className="text-lg font-extrabold text-[#092c45]">
                   Personal Information
                 </h2>
-
-                <p className="text-xs text-slate-500">
-                  Enter your basic information
-                </p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-
               {/* Full Name */}
               <label className="block text-sm font-bold text-[#23445a]">
                 Full Name
-
                 <input
                   className="field mt-2"
                   placeholder="Enter your name"
@@ -511,7 +457,6 @@ export default function Home() {
               {/* Student ID */}
               <label className="block text-sm font-bold text-[#23445a]">
                 Student ID
-
                 <input
                   className="field mt-2"
                   placeholder="Enter your ID"
@@ -525,53 +470,38 @@ export default function Home() {
               {/* Role */}
               <label className="block text-sm font-bold text-[#23445a]">
                 Role
-
                 <select
                   className="field mt-2"
                   value={role}
-                  onChange={(e) =>
-                    setRole(e.target.value as MemberRole)
-                  }
+                  onChange={(e) => setRole(e.target.value as MemberRole)}
                   disabled={mode === "update" && !loadedStudent}
                 >
                   <option value="volunteer">Volunteer</option>
-                  <option value="lead_volunteer">
-                    Lead Volunteer
-                  </option>
+                  <option value="lead_volunteer">Lead Volunteer</option>
                   <option value="executive">Executive</option>
                 </select>
               </label>
-
             </div>
           </section>
 
           {/* Course Schedule */}
           <section className="panel p-4 sm:p-5">
-
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg font-extrabold text-[#092c45]">
                   Course Schedule
                 </h2>
-
-                <p className="mt-1 text-xs text-slate-500">
-                  Add your courses and select class days and times.
-                </p>
               </div>
 
-              <span className="pill">
-                08:00 AM – 05:00 PM
-              </span>
+              <span className="pill">08:00 AM – 05:00 PM</span>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-
               {courses.map((c, i) => (
                 <div
                   key={i}
                   className="relative rounded-xl border border-[#dce7ee] bg-[#fbfdfe] p-3 transition hover:border-[#9fc6da] hover:shadow-sm sm:p-4"
                 >
-
                   {/* Course Header */}
                   <div className="mb-3 flex items-center justify-between">
                     <span className="text-sm font-extrabold text-[#23445a]">
@@ -594,7 +524,6 @@ export default function Home() {
                   {/* Course Name */}
                   <label className="block text-sm font-bold text-[#23445a]">
                     Course Name
-
                     <input
                       className="field mt-2"
                       placeholder="Enter course name"
@@ -630,9 +559,7 @@ export default function Home() {
                               : "Select Days"}
                           </span>
 
-                          <span className="shrink-0 text-slate-400">
-                            ▼
-                          </span>
+                          <span className="shrink-0 text-slate-400">▼</span>
                         </summary>
 
                         <div className="absolute left-0 right-0 z-20 mt-2 max-h-56 overflow-y-auto rounded-lg border border-slate-200 bg-white p-3 shadow-lg">
@@ -644,9 +571,7 @@ export default function Home() {
                               <input
                                 type="checkbox"
                                 checked={c.days.includes(day)}
-                                disabled={
-                                  mode === "update" && !loadedStudent
-                                }
+                                disabled={mode === "update" && !loadedStudent}
                                 onChange={() => toggleDay(i, day)}
                                 className="h-4 w-4 accent-[#00629b]"
                               />
@@ -661,10 +586,8 @@ export default function Home() {
 
                   {/* Start Time & End Time */}
                   <div className="mt-3 grid grid-cols-2 gap-2 sm:gap-3">
-
                     <label className="min-w-0 text-sm font-bold text-[#23445a]">
                       Start Time
-
                       <input
                         type="time"
                         className="field mt-2 w-full min-w-0 px-2"
@@ -682,7 +605,6 @@ export default function Home() {
 
                     <label className="min-w-0 text-sm font-bold text-[#23445a]">
                       End Time
-
                       <input
                         type="time"
                         className="field mt-2 w-full min-w-0 px-2"
@@ -697,11 +619,9 @@ export default function Home() {
                         disabled={mode === "update" && !loadedStudent}
                       />
                     </label>
-
                   </div>
                 </div>
               ))}
-
             </div>
 
             {/* Add Another Course */}
@@ -709,15 +629,13 @@ export default function Home() {
               type="button"
               onClick={addCourse}
               disabled={
-                (mode === "update" && !loadedStudent) ||
-                courses.length >= 20
+                (mode === "update" && !loadedStudent) || courses.length >= 20
               }
               className="btn btn-light mt-4 w-full border border-dashed border-[#9fc6da] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Plus size={17} />
               Add Another Course
             </button>
-
           </section>
 
           {/* Error Message */}
@@ -737,7 +655,8 @@ export default function Home() {
                 {generatedPin}
               </div>
               <p className="mt-2 text-sm text-emerald-800">
-                Save this PIN safely. You will need both your Student ID and this PIN to view or update your schedule.
+                Save this PIN safely. You will need both your Student ID and
+                this PIN to view or update your schedule.
               </p>
             </section>
           )}
@@ -753,10 +672,7 @@ export default function Home() {
           {/* Submit / Update Button */}
           <button
             type="submit"
-            disabled={
-              busy ||
-              (mode === "update" && !loadedStudent)
-            }
+            disabled={busy || (mode === "update" && !loadedStudent)}
             className="btn btn-primary w-full disabled:cursor-not-allowed disabled:opacity-60"
           >
             {busy
@@ -767,14 +683,12 @@ export default function Home() {
                 ? "Save My Schedule"
                 : "Update My Schedule"}
           </button>
-
         </form>
 
         {/* Footer */}
         <footer className="py-8 text-center text-xs text-slate-500">
           IEEE AIUB Student Branch · FreeTime Finder
         </footer>
-
       </main>
     </>
   );
