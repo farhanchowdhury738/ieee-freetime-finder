@@ -11,12 +11,13 @@ import {
 // Cookie name used for custom access-user login
 export const ACCESS_SESSION_COOKIE = "access_user_session";
 
-// Session validity: 7 days
-const SESSION_DURATION = 7 * 24 * 60 * 60;
+// Fixed, non-sliding session validity: 2 hours.
+export const ACCESS_SESSION_DURATION = 2 * 60 * 60;
 
 // Session payload structure
 export type AccessSessionPayload = {
   userId: string;
+  loginActivityId?: string;
   expiresAt: number;
 };
 
@@ -38,14 +39,15 @@ function getSessionSecret(): string {
 // CREATE SIGNED SESSION TOKEN
 // ============================================
 
-export function createAccessSession(userId: string): {
+export function createAccessSession(userId: string, loginActivityId?: string): {
   token: string;
   expiresAt: number;
 } {
-  const expiresAt = Math.floor(Date.now() / 1000) + SESSION_DURATION;
+  const expiresAt = Math.floor(Date.now() / 1000) + ACCESS_SESSION_DURATION;
 
   const payload: AccessSessionPayload = {
     userId,
+    ...(loginActivityId ? { loginActivityId } : {}),
     expiresAt,
   };
 
@@ -67,9 +69,7 @@ export function createAccessSession(userId: string): {
 // VERIFY SIGNED SESSION TOKEN
 // ============================================
 
-export function verifyAccessSession(
-  token: string
-): AccessSessionPayload | null {
+export function readAccessSession(token: string): AccessSessionPayload | null {
   try {
     const parts = token.split(".");
 
@@ -105,8 +105,10 @@ export function verifyAccessSession(
     if (
       typeof payload.userId !== "string" ||
       !payload.userId ||
+      (payload.loginActivityId !== undefined &&
+        (typeof payload.loginActivityId !== "string" || !payload.loginActivityId)) ||
       typeof payload.expiresAt !== "number" ||
-      payload.expiresAt <= Math.floor(Date.now() / 1000)
+      !Number.isFinite(payload.expiresAt)
     ) {
       return null;
     }
@@ -115,4 +117,11 @@ export function verifyAccessSession(
   } catch {
     return null;
   }
+}
+
+export function verifyAccessSession(token: string): AccessSessionPayload | null {
+  const payload = readAccessSession(token);
+  return payload && payload.expiresAt > Math.floor(Date.now() / 1000)
+    ? payload
+    : null;
 }

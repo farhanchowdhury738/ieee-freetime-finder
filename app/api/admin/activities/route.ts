@@ -3,8 +3,10 @@ import { cookies } from "next/headers";
 import { getAdminDb } from "@/lib/supabase";
 import {
   ACCESS_SESSION_COOKIE,
+  readAccessSession,
   verifyAccessSession,
 } from "@/lib/access-auth";
+import { closeLoginActivity } from "@/lib/login-activity";
 
 const VALID_ROLES = ["volunteer", "lead_volunteer", "executive"] as const;
 type AllowedRole = (typeof VALID_ROLES)[number];
@@ -55,8 +57,13 @@ async function resolveActor(req: Request, db: ReturnType<typeof getAdminDb>) {
     };
   }
 
+  const signedSession = verifyAccessSession(sessionToken)
+    || readAccessSession(sessionToken);
   const session = verifyAccessSession(sessionToken);
   if (!session?.userId) {
+    if (signedSession) {
+      await closeLoginActivity(db, signedSession.loginActivityId, "automatic");
+    }
     return {
       response: NextResponse.json(
         { error: "Invalid session." },

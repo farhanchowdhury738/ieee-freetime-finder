@@ -3,8 +3,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAdminDb } from "@/lib/supabase";
 import {
   ACCESS_SESSION_COOKIE,
+  readAccessSession,
   verifyAccessSession,
 } from "@/lib/access-auth";
+import { closeLoginActivity } from "@/lib/login-activity";
 
 // ============================================
 // GET CURRENT ACCESS USER SESSION
@@ -23,9 +25,14 @@ export async function GET(req: NextRequest) {
     }
 
     // Verify session signature and expiry
+    const signedSession = readAccessSession(token);
     const session = verifyAccessSession(token);
 
     if (!session) {
+      // Lazy expiry records automatic sign-out even when the browser was closed.
+      if (signedSession) {
+        await closeLoginActivity(getAdminDb(), signedSession.loginActivityId, "automatic");
+      }
       const response = NextResponse.json(
         { authenticated: false, error: "Invalid or expired session." },
         { status: 401 }

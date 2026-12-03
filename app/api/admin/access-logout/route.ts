@@ -1,13 +1,20 @@
 
-import { NextResponse } from "next/server";
-import { ACCESS_SESSION_COOKIE } from "@/lib/access-auth";
+import { NextRequest, NextResponse } from "next/server";
+import { ACCESS_SESSION_COOKIE, readAccessSession } from "@/lib/access-auth";
+import { getAdminDb } from "@/lib/supabase";
+import { closeLoginActivity } from "@/lib/login-activity";
 
 // ============================================
 // ACCESS USER CUSTOM LOGOUT API
 // ============================================
 
-export async function POST() {
+export async function POST(req: NextRequest) {
   try {
+    const token = req.cookies.get(ACCESS_SESSION_COOKIE)?.value;
+    const session = token ? readAccessSession(token) : null;
+    if (session) {
+      await closeLoginActivity(getAdminDb(), session.loginActivityId, "manual");
+    }
     const response = NextResponse.json({
       success: true,
       message: "Logged out successfully.",

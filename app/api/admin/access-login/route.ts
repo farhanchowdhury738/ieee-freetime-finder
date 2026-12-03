@@ -5,6 +5,7 @@ import {
   ACCESS_SESSION_COOKIE,
   createAccessSession,
 } from "@/lib/access-auth";
+import { getRequestInfo } from "@/lib/login-activity";
 
 // ============================================
 // ACCESS USER CUSTOM LOGIN API
@@ -71,8 +72,23 @@ export async function POST(req: Request) {
       );
     }
 
-    // Create signed custom session
-    const session = createAccessSession(String(accessUser.id));
+    const requestInfo = getRequestInfo(req);
+    const { data: loginActivity, error: loginActivityError } = await db
+      .from("admin_access_user_login_activity")
+      .insert({
+        access_user_id: accessUser.id,
+        user_name: accessUser.name,
+        ip_address: requestInfo.ipAddress,
+        browser: requestInfo.browser,
+        device: requestInfo.device,
+        user_agent: requestInfo.userAgent,
+      })
+      .select("id")
+      .single();
+    if (loginActivityError) throw loginActivityError;
+
+    // The activity ID binds this fixed-length signed session to one login row.
+    const session = createAccessSession(String(accessUser.id), String(loginActivity.id));
 
     const response = NextResponse.json({
       success: true,
@@ -95,7 +111,7 @@ export async function POST(req: Request) {
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
-      maxAge: 7 * 24 * 60 * 60,
+      maxAge: 2 * 60 * 60,
     });
 
     return response;

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Header from "@/components/Header";
 import AccessUsersManager from "@/components/admin/AccessUsersManager";
+import LoginActivityDashboard from "@/components/admin/LoginActivityDashboard";
 import { getBrowserSupabase } from "@/lib/supabase";
 import { DAYS, type Day, type StudentRow } from "@/lib/types";
 import {
@@ -31,6 +32,7 @@ import {
   Monitor,
   ChevronRight,
   RefreshCw,
+  LogIn as LoginIcon,
 } from "lucide-react";
 
 type ActivityRow = {
@@ -155,7 +157,7 @@ export default function AdminPage() {
   const [day, setDay] = useState<Day>("Saturday");
 
   const [activeTab, setActiveTab] = useState<
-    "schedules" | "activity" | "access-users"
+    "schedules" | "activity" | "access-users" | "login-activity"
   >("schedules");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -225,6 +227,18 @@ export default function AdminPage() {
       subscription.unsubscribe();
     };
   }, []);
+
+  // This does not extend the session. It only clears the dashboard UI after
+  // the server-enforced two-hour cookie lifetime; APIs still verify expiry.
+  useEffect(() => {
+    if (session !== "access-user") return;
+    const timeout = window.setTimeout(async () => {
+      await fetch("/api/admin/access-session", { cache: "no-store" });
+      setSession(null);
+      setAccessUser(null);
+    }, 2 * 60 * 60 * 1000);
+    return () => window.clearTimeout(timeout);
+  }, [session]);
 
   const load = useCallback(
     async (token = session) => {
@@ -447,11 +461,11 @@ export default function AdminPage() {
                 Admin Dashboard
               </h1> */}
               {accessUser && (
-                <p className="mt-1 text-xs font-semibold text-slate-500">
+                <div className="mt-1 text-xs font-semibold text-slate-500">
                   <h1 className="text-2xl font-black text-[#092c45]">
                     <i>Welcome Back, {accessUser.name} !</i>
                   </h1>
-                </p>
+                </div>
               )}
             </div>
 
@@ -640,6 +654,24 @@ export default function AdminPage() {
                     <span className="md:hidden lg:inline">
                       Manage Access Users
                     </span>
+                  </button>}
+
+                  {!accessUser && <button
+                    onClick={() => {
+                      setActiveTab("login-activity");
+                      setSelected(null);
+                      setActivityMember(null);
+                      setMobileMenuOpen(false);
+                    }}
+                    title="User Login Activity"
+                    className={`mt-2 flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-bold transition md:justify-center md:px-0 lg:justify-start lg:px-4 ${
+                      activeTab === "login-activity"
+                        ? "bg-[#00629b] text-white shadow-md"
+                        : "text-slate-600 hover:bg-blue-50 hover:text-[#00629b]"
+                    }`}
+                  >
+                    <LoginIcon size={19} className="shrink-0" />
+                    <span className="md:hidden lg:inline">User Login Activity</span>
                   </button>}
                 </aside>
 
@@ -1261,6 +1293,9 @@ export default function AdminPage() {
                   {/* ================================== */}
                   {activeTab === "access-users" && (
                     <AccessUsersManager />
+                  )}
+                  {activeTab === "login-activity" && session && session !== "access-user" && (
+                    <LoginActivityDashboard token={session} />
                   )}
                 </div>
               </div>
